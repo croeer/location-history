@@ -12,9 +12,6 @@ terraform {
   }
 }
 
-provider "aws" {
-  region = "eu-central-1"
-}
 
 variable "token_sha256" {
   type        = string
