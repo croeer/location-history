@@ -3,6 +3,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 from datetime import datetime, timezone
@@ -80,6 +81,17 @@ def database():
 
 
 def handler(event, context):
+    try:
+        response = process_request(event)
+    except Exception:
+        # Lambda logs uncaught exceptions. SDK messages can contain request data.
+        raise RuntimeError("Location ingestion failed") from None
+    if response["statusCode"] >= 400:
+        logging.warning("Location ingestion returned HTTP %d", response["statusCode"])
+    return response
+
+
+def process_request(event):
     headers = event.get("headers") or {}
     if not authorized(headers.get("authorization", "")):
         return {"statusCode": 401, "headers": {"www-authenticate": "Bearer"}}

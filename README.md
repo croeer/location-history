@@ -2,7 +2,7 @@
 
 Private GPS-Langzeithistorie in `eu-central-1`. Home Assistant sendet Änderungen des iPhone-Trackers per HTTPS an `POST /points`. API Gateway leitet den Request an eine Python-Lambda weiter. Diese prüft das Bearer-Token und schreibt einen Punkt in die DynamoDB-Tabelle `location-history`.
 
-Die Tabelle verwendet On-Demand-Abrechnung, hat Löschschutz und keine TTL. Punkte bleiben bis zur expliziten Löschung erhalten. Speicherbedarf und laufende Speicherkosten wachsen mit der Historie. Die Lambda-Rolle darf ausschließlich `dynamodb:PutItem` auf dieser Tabelle ausführen. Die Stage begrenzt den Durchsatz auf 5 Requests pro Sekunde mit kurzen Spitzen bis 10. Die Authentifizierung erfolgt in der Lambda, daher können auch abgewiesene Aufrufe Kosten verursachen.
+Die Tabelle verwendet On-Demand-Abrechnung, hat Löschschutz und keine TTL. Punkte bleiben bis zur expliziten Löschung erhalten. Speicherbedarf und laufende Speicherkosten wachsen mit der Historie. Die einzige DynamoDB-Berechtigung der Lambda-Rolle ist `dynamodb:PutItem` auf dieser Tabelle. Die Stage begrenzt den Durchsatz auf 5 Requests pro Sekunde mit kurzen Spitzen bis 10. Die Authentifizierung erfolgt in der Lambda, daher können auch abgewiesene Aufrufe Kosten verursachen.
 
 ## Lokal prüfen
 
@@ -56,7 +56,7 @@ tofu -chdir=infra apply deploy.tfplan
 tofu -chdir=infra output -raw points_url
 ```
 
-Die Ausgabe ist die vollständige HTTPS-Adresse einschließlich `/points`. Das Lambda-ZIP entsteht lokal aus `src/ingest.py`. Die Funktion verwendet das AWS-SDK der Python-Laufzeit. API-Gateway-Zugriffslogs sind deaktiviert, der Handler protokolliert keine Ereignisse und die Lambda-Rolle besitzt keine CloudWatch-Logs-Schreibrechte. Zur Betriebsbeobachtung stehen die Dienstmetriken von API Gateway und Lambda zur Verfügung, etwa 4xx- und 5xx-Zähler der API.
+Die Ausgabe ist die vollständige HTTPS-Adresse einschließlich `/points`. Das Lambda-ZIP entsteht lokal aus `src/ingest.py`. Die Funktion verwendet das AWS-SDK der Python-Laufzeit. OpenTofu erstellt die CloudWatch-Loggruppe `/aws/lambda/location-history-ingest` mit sieben Tagen Aufbewahrung. Die Lambda-Rolle darf nur dort Streams anlegen und Logs schreiben. Neben den Lambda-Laufzeitmeldungen erscheint bei abgewiesenen Requests der HTTP-Status. Unerwartete Ausnahmen erhalten einen festen Fehlertext. Request-Bodies, Header und DynamoDB-Items werden nicht protokolliert. API-Gateway-Zugriffslogs sind deaktiviert. Zur Betriebsbeobachtung stehen die Dienstmetriken von API Gateway und Lambda zur Verfügung, etwa 4xx- und 5xx-Zähler der API.
 
 ## Home Assistant anschließen
 

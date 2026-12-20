@@ -53,6 +53,15 @@ resource "aws_iam_role" "writer" {
   })
 }
 
+locals {
+  function_name = "location-history-ingest"
+}
+
+resource "aws_cloudwatch_log_group" "ingest" {
+  name              = "/aws/lambda/${local.function_name}"
+  retention_in_days = 7
+}
+
 resource "aws_iam_role_policy" "write" {
   role = aws_iam_role.writer.id
   name = "insert-location"
@@ -62,6 +71,10 @@ resource "aws_iam_role_policy" "write" {
       Effect   = "Allow"
       Action   = "dynamodb:PutItem"
       Resource = aws_dynamodb_table.history.arn
+      }, {
+      Effect   = "Allow"
+      Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+      Resource = "${aws_cloudwatch_log_group.ingest.arn}:log-stream:*"
     }]
   })
 }
@@ -73,7 +86,7 @@ data "archive_file" "package" {
 }
 
 resource "aws_lambda_function" "ingest" {
-  function_name    = "location-history-ingest"
+  function_name    = local.function_name
   role             = aws_iam_role.writer.arn
   runtime          = "python3.13"
   handler          = "ingest.handler"

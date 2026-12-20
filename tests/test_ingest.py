@@ -103,6 +103,19 @@ class IngestTest(unittest.TestCase):
         self.client.assert_not_called()
 
     def test_write_failure_allows_retry(self):
-        with patch.object(self.db, "put_item", side_effect=ClientError()):
-            self.assertEqual(self.send(), 503)
+        with patch.object(self.db, "put_item", side_effect=ClientError(str(self.point))):
+            with self.assertLogs(level="WARNING") as logs:
+                self.assertEqual(self.send(), 503)
+        self.assertEqual([r.getMessage() for r in logs.records], ["Location ingestion returned HTTP 503"])
         self.assertEqual(self.send(), 204)
+
+    def test_unexpected_error_is_sanitized_for_lambda_runtime(self):
+        import traceback
+        with patch.object(self.db, "put_item", side_effect=RuntimeError(str(self.point))):
+            try:
+                self.send()
+            except RuntimeError as error:
+                self.assertEqual(str(error), "Location ingestion failed")
+                self.assertNotIn(str(self.point), traceback.format_exc())
+            else:
+                self.fail("Lambda should report the failed invocation")
