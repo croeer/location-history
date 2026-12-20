@@ -1,0 +1,42 @@
+# Home-Assistant-Paket. Entity-ID und stabile Gerätekennung anpassen.
+rest_command:
+  location_history_put:
+    url: !secret location_history_url
+    method: POST
+    headers:
+      Authorization: !secret location_history_authorization
+    content_type: application/json
+    verify_ssl: true
+    timeout: 15
+    payload: >-
+      {{ dict(device_id=device_id, timestamp=recorded_at, latitude=latitude,
+              longitude=longitude, accuracy=accuracy, zone=zone) | to_json }}
+
+automation:
+  - id: location_history_iphone
+    alias: "Standortverlauf · iPhone speichern"
+    mode: queued
+    max: 50
+    trace:
+      stored_traces: 0
+    triggers:
+      - trigger: state
+        entity_id: device_tracker.mein_iphone
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set s = trigger.to_state %}
+          {{ s is not none and s.state not in ['unknown', 'unavailable']
+             and s.attributes.get('source_type') == 'gps'
+             and s.attributes.get('latitude') is number
+             and s.attributes.get('longitude') is number
+             and s.attributes.get('gps_accuracy') is number }}
+    actions:
+      - action: rest_command.location_history_put
+        data:
+          device_id: iphone-privat
+          recorded_at: "{{ trigger.to_state.last_updated.isoformat() }}"
+          latitude: "{{ trigger.to_state.attributes.latitude }}"
+          longitude: "{{ trigger.to_state.attributes.longitude }}"
+          accuracy: "{{ trigger.to_state.attributes.gps_accuracy }}"
+          zone: "{{ trigger.to_state.state }}"
