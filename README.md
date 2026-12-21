@@ -2,7 +2,7 @@
 
 Private GPS-Langzeithistorie in `eu-central-1`. Home Assistant sendet Änderungen des iPhone-Trackers per HTTPS an `POST /points`. API Gateway leitet den Request an eine Python-Lambda weiter. Diese prüft das Bearer-Token und schreibt einen Punkt in die DynamoDB-Tabelle `location-history`.
 
-Die Tabelle verwendet On-Demand-Abrechnung, hat Löschschutz und keine TTL. Punkte bleiben bis zur expliziten Löschung erhalten. Speicherbedarf und laufende Speicherkosten wachsen mit der Historie. Die einzige DynamoDB-Berechtigung der Lambda-Rolle ist `dynamodb:PutItem` auf dieser Tabelle. Die Stage begrenzt den Durchsatz auf 5 Requests pro Sekunde mit kurzen Spitzen bis 10. Die Authentifizierung erfolgt in der Lambda, daher können auch abgewiesene Aufrufe Kosten verursachen.
+Die Tabelle verwendet On-Demand-Abrechnung, hat Löschschutz und keine TTL. Punkte bleiben bis zur expliziten Löschung erhalten. Speicherbedarf und laufende Speicherkosten wachsen mit der Historie. Die einzige DynamoDB-Berechtigung der Lambda-Rolle ist `dynamodb:PutItem` auf dieser Tabelle. Die Stage drosselt auf eine Zielrate von einer Anfrage je zehn Sekunden (0,1 pro Sekunde). Nach einer Ruhephase sind bis zu fünf Anfragen direkt hintereinander möglich. Die Authentifizierung erfolgt in der Lambda, daher können auch abgewiesene Aufrufe Kosten verursachen.
 
 ## Lokal prüfen
 

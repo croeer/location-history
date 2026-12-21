@@ -125,8 +125,8 @@ resource "aws_apigatewayv2_stage" "live" {
   name        = "$default"
   auto_deploy = true
   default_route_settings {
-    throttling_burst_limit = 10
-    throttling_rate_limit  = 5
+    throttling_burst_limit = 5
+    throttling_rate_limit  = 0.1
   }
 }
 
